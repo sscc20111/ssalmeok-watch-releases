@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#16181d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>쌀먹 시세</title>
+<style>
+  :root { color-scheme: light dark; --bg:#f4f5f7; --card:#fff; --text:#1d2025; --muted:#6b7280; --line:#e4e6ea; --up:#d64545; --down:#2f6fd6; --accent:#e08a00; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#16181d; --card:#20232a; --text:#e8eaed; --muted:#9aa0a8; --line:#2e323a; --up:#ff7b7b; --down:#7aa8ff; } }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Noto Sans KR", sans-serif; background:var(--bg); color:var(--text); font-size:15px; }
+  header { position:sticky; top:0; z-index:2; background:var(--bg); padding:max(12px, env(safe-area-inset-top)) 14px 8px; display:flex; gap:8px; align-items:center; }
+  h1 { font-size:18px; margin:0; flex:1; }
+  button { font:inherit; border:1px solid var(--line); background:var(--card); color:var(--text); border-radius:8px; padding:6px 10px; }
+  input { font:inherit; width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--text); }
+  main { padding:0 12px 40px; }
+  .meta { color:var(--muted); font-size:12px; margin:4px 2px 10px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px; margin-bottom:8px; }
+  .row { display:flex; justify-content:space-between; align-items:baseline; gap:8px; }
+  .name { font-weight:600; }
+  .price { font-weight:700; font-variant-numeric: tabular-nums; font-size:16px; }
+  .sub { color:var(--muted); font-size:12px; font-variant-numeric: tabular-nums; }
+  .up { color:var(--up); } .down { color:var(--down); }
+  .group { font-size:13px; color:var(--muted); margin:14px 2px 6px; font-weight:600; }
+  table { width:100%; border-collapse:collapse; font-size:13px; font-variant-numeric: tabular-nums; }
+  th, td { padding:6px 4px; text-align:right; border-bottom:1px solid var(--line); }
+  th:first-child, td:first-child { text-align:left; }
+  th { color:var(--muted); font-weight:500; }
+  svg { width:100%; height:120px; display:block; }
+  .back { margin-bottom:10px; }
+  .err { color:var(--up); }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">쌀먹 시세</h1>
+  <button id="reload" type="button">새로고침</button>
+</header>
+<main id="main"><p class="meta">불러오는 중…</p></main>
+<script>
+// Read-only view of the prices the owner's collector writes to Supabase
+// (publishable key: reading only).
+const URL = "https://lhvkiaemxmxtzhgfekwv.supabase.co";
+const KEY = "sb_publishable_O2GXUmEeQ30qVxejvoUzGg_Rkp-84Uy";
+const WORLD = "";
+const DAY = 86400000;
+const main = document.getElementById("main");
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+async function get(table, params) {
+  const q = new URLSearchParams({ world: `eq.${WORLD}`, ...params });
+  const r = await fetch(`${URL}/rest/v1/${table}?${q}`, { headers: { apikey: KEY, Authorization: `Bearer ${KEY}` } });
+  if (!r.ok) throw new Error(`${table} ${r.status}`);
+  return r.json();
+}
+
+function meso(n) {
+  if (n == null || isNaN(n)) return "-";
+  n = Math.round(Number(n));
+  const eok = Math.floor(n / 1e8), man = Math.floor((n % 1e8) / 1e4), rest = n % 1e4;
+  const parts = [];
+  if (eok) parts.push(`${eok}억`);
+  if (man) parts.push(`${man.toLocaleString("ko-KR")}만`);
+  if (rest && !eok) parts.push(String(rest));
+  return parts.join(" ") || "0";
+}
+function ago(iso) {
+  const m = Math.round((Date.now() - Date.parse(iso)) / 60000);
+  if (m < 1) return "방금";
+  if (m < 60) return `${m}분 전`;
+  if (m < 1440) return `${Math.floor(m / 60)}시간 전`;
+  return `${Math.floor(m / 1440)}일 전`;
+}
+function change(now, before) {
+  if (!before) return "";
+  const c = (now - before) / before;
+  if (Math.abs(c) < 0.0005) return `<span class="sub">±0%</span>`;
+  return `<span class="${c > 0 ? "up" : "down"}">${c > 0 ? "▲" : "▼"}${Math.abs(c * 100).toFixed(1)}%</span>`;
+}
+
+let data = null;
+async function load() {
+  main.innerHTML = `<p class="meta">불러오는 중…</p>`;
+  try {
+    const since = new Date(Date.now() - 7 * DAY).toISOString();
+    const [snaps, daily] = await Promise.all([
+      get("listing_snapshots", { select: "item,read_at,cheapest,listings,total_qty", read_at: `gt.${since}`, order: "read_at.desc", limit: "2000" }),
+      get("daily_sales", { select: "item,date,low,high,avg,last,qty,partial", date: `gte.${new Date(Date.now() - 30 * DAY).toISOString().slice(0, 10)}`, order: "date.desc", limit: "2000" }),
+    ]);
+    data = { snaps, daily };
+    route();
+  } catch (e) {
+    main.innerHTML = `<p class="err">못 불러왔어요: ${esc(e.message)}</p>`;
+  }
+}
+
+function list() {
+  document.getElementById("title").textContent = "쌀먹 시세";
+  const byItem = new Map();
+  for (const s of data.snaps) { if (!byItem.has(s.item)) byItem.set(s.item, []); byItem.get(s.item).push(s); }
+  const dailyBy = new Map();
+  for (const d of data.daily) { if (!dailyBy.has(d.item)) dailyBy.set(d.item, []); dailyBy.get(d.item).push(d); }
+  const items = [...new Set([...byItem.keys(), ...dailyBy.keys()])];
+  const latest = data.snaps[0]?.read_at;
+  const groups = [
+    ["비약·물약", (n) => /비약|물약$/.test(n)],
+    ["레시피", (n) => /레시피/.test(n)],
+    ["재료", () => true],
+  ];
+  const used = new Set();
+  let html = `<p class="meta">${latest ? `마지막 수집 ${ago(latest)} · ` : ""}매물 시세는 적정 최저가(싼 쪽 10% 평균)</p>
+    <input id="q" type="search" placeholder="아이템 검색">`;
+  for (const [label, test] of groups) {
+    const names = items.filter((n) => !used.has(n) && test(n)).sort((a, b) => a.localeCompare(b, "ko"));
+    if (!names.length) continue;
+    names.forEach((n) => used.add(n));
+    html += `<div class="group">${label}</div>`;
+    for (const n of names) {
+      const s = byItem.get(n) ?? [];
+      const now = s[0], dayAgo = s.find((x) => Date.parse(x.read_at) <= Date.parse(now?.read_at) - DAY * 0.9);
+      const d = (dailyBy.get(n) ?? [])[0];
+      html += `<div class="card" data-item="${esc(n)}">
+        <div class="row"><span class="name">${esc(n)}</span><span class="price">${now ? meso(now.cheapest) : d ? meso(d.avg) : "-"}</span></div>
+        <div class="row sub"><span>${now ? `매물 ${now.listings}건 · ${ago(now.read_at)}` : "매물 기록 없음"}</span><span>${now ? change(now.cheapest, dayAgo?.cheapest) : ""}</span></div>
+        ${d ? `<div class="sub">${d.date.slice(5)} 거래 평균 ${meso(d.avg)} · ${d.qty.toLocaleString("ko-KR")}개</div>` : ""}
+      </div>`;
+    }
+  }
+  main.innerHTML = html;
+  const q = document.getElementById("q");
+  q.addEventListener("input", () => {
+    for (const c of main.querySelectorAll(".card")) c.style.display = c.dataset.item.includes(q.value.trim()) ? "" : "none";
+  });
+  for (const c of main.querySelectorAll(".card")) c.addEventListener("click", () => { location.hash = encodeURIComponent(c.dataset.item); });
+}
+
+function chart(points) {
+  if (points.length < 2) return `<p class="sub">그래프는 기록이 2개 이상 쌓이면 보여요.</p>`;
+  const xs = points.map((p) => p.t), ys = points.map((p) => p.v);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const W = 320, H = 110, pad = 6;
+  const X = (t) => pad + ((t - x0) / (x1 - x0 || 1)) * (W - pad * 2);
+  const Y = (v) => H - pad - ((v - y0) / (y1 - y0 || 1)) * (H - pad * 2);
+  const path = points.map((p, i) => `${i ? "L" : "M"}${X(p.t).toFixed(1)},${Y(p.v).toFixed(1)}`).join("");
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><path d="${path}" fill="none" stroke="var(--accent)" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>
+    <div class="row sub"><span>최저 ${meso(y0)}</span><span>최고 ${meso(y1)}</span></div>`;
+}
+
+async function detail(name) {
+  document.getElementById("title").textContent = name;
+  const snaps = data.snaps.filter((s) => s.item === name);
+  const daily = data.daily.filter((d) => d.item === name);
+  const now = snaps[0];
+  let wall = [];
+  if (now) {
+    try { wall = (await get("listing_snapshots", { select: "wall", item: `eq.${name}`, order: "read_at.desc", limit: "1" }))[0]?.wall ?? []; } catch { /* list only */ }
+  }
+  main.innerHTML = `<button class="back" type="button">← 목록</button>
+    <div class="card">
+      <div class="row"><span class="sub">적정 최저가</span><span class="price">${now ? meso(now.cheapest) : "-"}</span></div>
+      ${now ? `<div class="row sub"><span>그냥 최저가 ${meso(wall[0]?.[0])}</span><span>매물 ${now.listings}건 · ${Number(now.total_qty).toLocaleString("ko-KR")}개 · ${ago(now.read_at)}</span></div>` : ""}
+    </div>
+    <div class="card"><div class="sub" style="margin-bottom:4px">최근 7일 매물 시세</div>${chart(snaps.slice().reverse().map((s) => ({ t: Date.parse(s.read_at), v: Number(s.cheapest) })))}</div>
+    ${wall.length ? `<div class="card"><div class="sub" style="margin-bottom:4px">지금 매물 (싼 순)</div><table><tr><th>가격</th><th>수량</th><th>누적</th></tr>${(() => { let sum = 0; return wall.slice(0, 12).map(([p, q]) => { sum += q; return `<tr><td>${meso(p)}</td><td>${q.toLocaleString("ko-KR")}</td><td>${sum.toLocaleString("ko-KR")}</td></tr>`; }).join(""); })()}</table></div>` : ""}
+    <div class="card"><div class="sub" style="margin-bottom:4px">일별 거래 (판매 내역)</div>
+      ${daily.length ? `<table><tr><th>날짜</th><th>평균</th><th>최저</th><th>최고</th><th>수량</th></tr>${daily.map((d) => `<tr><td>${d.date.slice(5)}${d.partial ? "*" : ""}</td><td>${meso(d.avg)}</td><td>${meso(d.low)}</td><td>${meso(d.high)}</td><td>${d.qty.toLocaleString("ko-KR")}</td></tr>`).join("")}</table><p class="sub">* 그날 일부만 읽힌 날</p>` : `<p class="sub">아직 기록이 없어요.</p>`}
+    </div>`;
+  main.querySelector(".back").addEventListener("click", () => { location.hash = ""; });
+  window.scrollTo(0, 0);
+}
+
+function route() {
+  if (!data) return;
+  const name = decodeURIComponent(location.hash.slice(1));
+  if (name) detail(name); else list();
+}
+window.addEventListener("hashchange", route);
+document.getElementById("reload").addEventListener("click", load);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
+load();
+</script>
+</body>
+</html>
