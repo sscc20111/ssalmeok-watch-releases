@@ -3,46 +3,55 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#16181d">
+<meta name="theme-color" content="#1a222c">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <title>쌀먹 시세</title>
 <style>
-  :root { color-scheme: light dark; --bg:#f4f5f7; --card:#fff; --text:#1d2025; --muted:#6b7280; --line:#e4e6ea; --up:#d64545; --down:#2f6fd6; --accent:#e08a00; }
-  @media (prefers-color-scheme: dark) { :root { --bg:#16181d; --card:#20232a; --text:#e8eaed; --muted:#9aa0a8; --line:#2e323a; --up:#ff7b7b; --down:#7aa8ff; } }
+  /* 쌀먹워치 시세 창과 같은 색 */
+  :root { color-scheme: dark; --ink:#f4f7fb; --muted:#a7adb5; --paper:#1a222c; --card:#242d38; --accent:#e85d3f; --line:rgba(255,255,255,.12); --up:#f07a6a; --down:#5b9cf0; --good:#6fd39a; --band:rgba(232,93,63,.18); }
   * { box-sizing: border-box; }
-  body { margin:0; font-family: system-ui, -apple-system, "Noto Sans KR", sans-serif; background:var(--bg); color:var(--text); font-size:15px; }
-  header { position:sticky; top:0; z-index:2; background:var(--bg); padding:max(12px, env(safe-area-inset-top)) 14px 8px; display:flex; gap:8px; align-items:center; }
-  h1 { font-size:18px; margin:0; flex:1; }
-  button { font:inherit; border:1px solid var(--line); background:var(--card); color:var(--text); border-radius:8px; padding:6px 10px; }
-  input { font:inherit; width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--text); }
-  main { padding:0 12px 40px; }
-  .meta { color:var(--muted); font-size:12px; margin:4px 2px 10px; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px; margin-bottom:8px; }
+  body { margin:0; font-family: system-ui, -apple-system, "Noto Sans KR", sans-serif; background:var(--paper); color:var(--ink); font-size:15px; -webkit-tap-highlight-color: transparent; }
+  header { position:sticky; top:0; z-index:2; background:var(--paper); padding:max(12px, env(safe-area-inset-top)) 14px 8px; display:flex; gap:8px; align-items:center; border-bottom:1px solid var(--line); }
+  header img { width:28px; height:28px; image-rendering: pixelated; }
+  h1 { font-size:17px; margin:0; flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  button { font:inherit; font-size:13px; border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:8px; padding:6px 10px; }
+  input { font:inherit; width:100%; padding:9px 12px; border:1px solid var(--line); border-radius:10px; background:var(--card); color:var(--ink); margin-bottom:4px; }
+  main { padding:10px 12px 40px; }
+  .meta { color:var(--muted); font-size:12px; margin:0 2px 10px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px 12px; margin-bottom:8px; }
+  .item { display:flex; gap:10px; align-items:center; }
+  .icon { width:36px; height:36px; flex:none; border-radius:8px; background:rgba(255,255,255,.06); display:grid; place-items:center; font-weight:700; color:var(--muted); }
+  .icon img { width:32px; height:32px; image-rendering: pixelated; }
+  .grow { flex:1; min-width:0; }
   .row { display:flex; justify-content:space-between; align-items:baseline; gap:8px; }
-  .name { font-weight:600; }
-  .price { font-weight:700; font-variant-numeric: tabular-nums; font-size:16px; }
+  .name { font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .price { font-weight:700; font-variant-numeric: tabular-nums; white-space:nowrap; }
   .sub { color:var(--muted); font-size:12px; font-variant-numeric: tabular-nums; }
   .up { color:var(--up); } .down { color:var(--down); }
-  .group { font-size:13px; color:var(--muted); margin:14px 2px 6px; font-weight:600; }
-  table { width:100%; border-collapse:collapse; font-size:13px; font-variant-numeric: tabular-nums; }
-  th, td { padding:6px 4px; text-align:right; border-bottom:1px solid var(--line); }
-  th:first-child, td:first-child { text-align:left; }
-  th { color:var(--muted); font-weight:500; }
-  svg { width:100%; height:120px; display:block; }
-  .back { margin-bottom:10px; }
+  .group { font-size:13px; color:var(--muted); margin:14px 2px 6px; font-weight:700; }
+  .title { font-size:13px; font-weight:700; margin-bottom:6px; display:flex; justify-content:space-between; }
+  .chart { position:relative; }
+  .chart svg { width:100%; display:block; overflow:visible; }
+  .chart text { fill:var(--muted); font-size:10px; font-family:inherit; }
+  .tip { position:absolute; top:0; pointer-events:none; background:#0f151c; border:1px solid var(--line); border-radius:6px; padding:4px 6px; font-size:11px; white-space:nowrap; display:none; font-variant-numeric: tabular-nums; }
+  .legend { display:flex; gap:12px; font-size:11px; color:var(--muted); margin-top:4px; }
+  .legend i { display:inline-block; width:10px; height:3px; vertical-align:middle; margin-right:4px; border-radius:2px; }
   .err { color:var(--up); }
 </style>
 </head>
 <body>
 <header>
+  <span id="headIcon"></span>
   <h1 id="title">쌀먹 시세</h1>
+  <button id="back" type="button" hidden>← 목록</button>
   <button id="reload" type="button">새로고침</button>
 </header>
 <main id="main"><p class="meta">불러오는 중…</p></main>
-<script>
+<script type="module">
 // Read-only view of the prices the owner's collector writes to Supabase
 // (publishable key: reading only).
+import { iconUrl } from "./js/itemIcons.js";
 const URL = "https://lhvkiaemxmxtzhgfekwv.supabase.co";
 const KEY = "sb_publishable_O2GXUmEeQ30qVxejvoUzGg_Rkp-84Uy";
 const WORLD = "";
@@ -67,6 +76,8 @@ function meso(n) {
   if (rest && !eok) parts.push(String(rest));
   return parts.join(" ") || "0";
 }
+// short axis label: 358.4만 / 1.3억
+const short = (n) => (n >= 1e8 ? `${(n / 1e8).toFixed(n >= 1e9 ? 0 : 1)}억` : n >= 1e4 ? `${(n / 1e4).toLocaleString("ko-KR", { maximumFractionDigits: n >= 1e6 ? 0 : 1 })}만` : String(Math.round(n)));
 function ago(iso) {
   const m = Math.round((Date.now() - Date.parse(iso)) / 60000);
   if (m < 1) return "방금";
@@ -80,6 +91,7 @@ function change(now, before) {
   if (Math.abs(c) < 0.0005) return `<span class="sub">±0%</span>`;
   return `<span class="${c > 0 ? "up" : "down"}">${c > 0 ? "▲" : "▼"}${Math.abs(c * 100).toFixed(1)}%</span>`;
 }
+const icon = (name) => { const u = iconUrl(name); return `<span class="icon">${u ? `<img src="${u}" alt="">` : esc(name[0])}</span>`; };
 
 let data = null;
 async function load() {
@@ -87,8 +99,8 @@ async function load() {
   try {
     const since = new Date(Date.now() - 7 * DAY).toISOString();
     const [snaps, daily] = await Promise.all([
-      get("listing_snapshots", { select: "item,read_at,cheapest,listings,total_qty", read_at: `gt.${since}`, order: "read_at.desc", limit: "2000" }),
-      get("daily_sales", { select: "item,date,low,high,avg,last,qty,partial", date: `gte.${new Date(Date.now() - 30 * DAY).toISOString().slice(0, 10)}`, order: "date.desc", limit: "2000" }),
+      get("listing_snapshots", { select: "item,read_at,cheapest,listings,total_qty", read_at: `gt.${since}`, order: "read_at.desc", limit: "3000" }),
+      get("daily_sales", { select: "item,date,low,high,avg,last,qty,partial", date: `gte.${new Date(Date.now() - 30 * DAY).toISOString().slice(0, 10)}`, order: "date.desc", limit: "3000" }),
     ]);
     data = { snaps, daily };
     route();
@@ -99,20 +111,17 @@ async function load() {
 
 function list() {
   document.getElementById("title").textContent = "쌀먹 시세";
-  const byItem = new Map();
+  document.getElementById("headIcon").innerHTML = "";
+  document.getElementById("back").hidden = true;
+  const byItem = new Map(), dailyBy = new Map();
   for (const s of data.snaps) { if (!byItem.has(s.item)) byItem.set(s.item, []); byItem.get(s.item).push(s); }
-  const dailyBy = new Map();
   for (const d of data.daily) { if (!dailyBy.has(d.item)) dailyBy.set(d.item, []); dailyBy.get(d.item).push(d); }
   const items = [...new Set([...byItem.keys(), ...dailyBy.keys()])];
   const latest = data.snaps[0]?.read_at;
-  const groups = [
-    ["비약·물약", (n) => /비약|물약$/.test(n)],
-    ["레시피", (n) => /레시피/.test(n)],
-    ["재료", () => true],
-  ];
+  const groups = [["비약·물약", (n) => /비약|물약$/.test(n)], ["레시피", (n) => /레시피/.test(n)], ["재료", () => true]];
   const used = new Set();
-  let html = `<p class="meta">${latest ? `마지막 수집 ${ago(latest)} · ` : ""}매물 시세는 적정 최저가(싼 쪽 10% 평균)</p>
-    <input id="q" type="search" placeholder="아이템 검색">`;
+  let html = `<input id="q" type="search" placeholder="아이템 검색">
+    <p class="meta">${latest ? `마지막 수집 ${ago(latest)} · ` : ""}시세 = 적정 최저가 (싼 쪽 10% 평균)</p>`;
   for (const [label, test] of groups) {
     const names = items.filter((n) => !used.has(n) && test(n)).sort((a, b) => a.localeCompare(b, "ko"));
     if (!names.length) continue;
@@ -120,55 +129,151 @@ function list() {
     html += `<div class="group">${label}</div>`;
     for (const n of names) {
       const s = byItem.get(n) ?? [];
-      const now = s[0], dayAgo = s.find((x) => Date.parse(x.read_at) <= Date.parse(now?.read_at) - DAY * 0.9);
+      const now = s[0];
+      const dayAgo = now && s.find((x) => Date.parse(x.read_at) <= Date.parse(now.read_at) - DAY * 0.9);
       const d = (dailyBy.get(n) ?? [])[0];
-      html += `<div class="card" data-item="${esc(n)}">
-        <div class="row"><span class="name">${esc(n)}</span><span class="price">${now ? meso(now.cheapest) : d ? meso(d.avg) : "-"}</span></div>
-        <div class="row sub"><span>${now ? `매물 ${now.listings}건 · ${ago(now.read_at)}` : "매물 기록 없음"}</span><span>${now ? change(now.cheapest, dayAgo?.cheapest) : ""}</span></div>
-        ${d ? `<div class="sub">${d.date.slice(5)} 거래 평균 ${meso(d.avg)} · ${d.qty.toLocaleString("ko-KR")}개</div>` : ""}
+      html += `<div class="card item" data-item="${esc(n)}">
+        ${icon(n)}
+        <div class="grow">
+          <div class="row"><span class="name">${esc(n)}</span><span class="price">${now ? meso(now.cheapest) : d ? meso(d.avg) : "-"}</span></div>
+          <div class="row sub"><span>${now ? `매물 ${now.listings}건 · ${ago(now.read_at)}` : d ? `${d.date.slice(5)} 거래 평균` : ""}</span><span>${now ? change(now.cheapest, dayAgo?.cheapest) : ""}</span></div>
+        </div>
       </div>`;
     }
   }
+  if (!items.length) html += `<p class="meta">아직 수집된 시세가 없어요.</p>`;
   main.innerHTML = html;
   const q = document.getElementById("q");
   q.addEventListener("input", () => {
-    for (const c of main.querySelectorAll(".card")) c.style.display = c.dataset.item.includes(q.value.trim()) ? "" : "none";
+    for (const c of main.querySelectorAll(".item")) c.style.display = c.dataset.item.includes(q.value.trim()) ? "" : "none";
   });
-  for (const c of main.querySelectorAll(".card")) c.addEventListener("click", () => { location.hash = encodeURIComponent(c.dataset.item); });
+  for (const c of main.querySelectorAll(".item")) c.addEventListener("click", () => { location.hash = encodeURIComponent(c.dataset.item); });
 }
 
-function chart(points) {
-  if (points.length < 2) return `<p class="sub">그래프는 기록이 2개 이상 쌓이면 보여요.</p>`;
-  const xs = points.map((p) => p.t), ys = points.map((p) => p.v);
-  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-  const W = 320, H = 110, pad = 6;
-  const X = (t) => pad + ((t - x0) / (x1 - x0 || 1)) * (W - pad * 2);
-  const Y = (v) => H - pad - ((v - y0) / (y1 - y0 || 1)) * (H - pad * 2);
-  const path = points.map((p, i) => `${i ? "L" : "M"}${X(p.t).toFixed(1)},${Y(p.v).toFixed(1)}`).join("");
-  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><path d="${path}" fill="none" stroke="var(--accent)" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>
-    <div class="row sub"><span>최저 ${meso(y0)}</span><span>최고 ${meso(y1)}</span></div>`;
+// ---------- charts (SVG, touch to read a point) ----------
+const W = 340, H = 150, L = 40, R = 8, T = 8, B = 20;
+function scale(lo, hi) {
+  if (lo === hi) { lo *= 0.98; hi *= 1.02; }
+  const pad = (hi - lo) * 0.08;
+  return [lo - pad, hi + pad];
+}
+function axes(y0, y1, Y, xLabels) {
+  let s = "";
+  for (let i = 0; i <= 3; i++) {
+    const v = y0 + ((y1 - y0) * i) / 3, y = Y(v);
+    s += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${L - 4}" y="${y + 3}" text-anchor="end">${short(v)}</text>`;
+  }
+  for (const [x, label] of xLabels) s += `<text x="${x}" y="${H - 5}" text-anchor="middle">${label}</text>`;
+  return s;
+}
+// Each chart: points [{x (px), lines: html}] - a touch shows the nearest.
+function interactive(el, points) {
+  const svg = el.querySelector("svg"), tip = el.querySelector(".tip"), cursor = el.querySelector(".cursor");
+  const show = (clientX) => {
+    const box = svg.getBoundingClientRect();
+    const x = ((clientX - box.left) / box.width) * W;
+    const p = points.reduce((a, b) => (Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a));
+    cursor.setAttribute("x1", p.x); cursor.setAttribute("x2", p.x); cursor.style.display = "";
+    tip.innerHTML = p.lines; tip.style.display = "block";
+    const px = (p.x / W) * box.width;
+    tip.style.left = `${Math.min(Math.max(0, px - tip.offsetWidth / 2), box.width - tip.offsetWidth)}px`;
+  };
+  const hide = () => { tip.style.display = "none"; cursor.style.display = "none"; };
+  svg.addEventListener("pointerdown", (e) => show(e.clientX));
+  svg.addEventListener("pointermove", (e) => show(e.clientX));
+  svg.addEventListener("pointerleave", hide);
+}
+const frame = (inner) => `<div class="chart"><svg viewBox="0 0 ${W} ${H}" style="touch-action:pan-y">${inner}<line class="cursor" y1="${T}" y2="${H - B}" stroke="var(--muted)" stroke-dasharray="3 3" style="display:none"/></svg><div class="tip"></div></div>`;
+
+function lineChart(snaps) {
+  if (snaps.length < 2) return { html: `<p class="sub">기록이 2개 이상 쌓이면 그래프로 보여요.</p>` };
+  const pts = snaps.map((s) => ({ t: Date.parse(s.read_at), v: Number(s.cheapest), s }));
+  const t0 = pts[0].t, t1 = pts.at(-1).t;
+  const [y0, y1] = scale(Math.min(...pts.map((p) => p.v)), Math.max(...pts.map((p) => p.v)));
+  const X = (t) => L + ((t - t0) / (t1 - t0 || 1)) * (W - L - R);
+  const Y = (v) => T + (1 - (v - y0) / (y1 - y0)) * (H - T - B);
+  const fmt = (t) => { const d = new Date(t); return t1 - t0 > 2 * DAY ? `${d.getMonth() + 1}/${d.getDate()}` : `${d.getHours()}시`; };
+  const labels = [0, 0.5, 1].map((f) => [X(t0 + (t1 - t0) * f), fmt(t0 + (t1 - t0) * f)]);
+  const path = pts.map((p, i) => `${i ? "L" : "M"}${X(p.t).toFixed(1)},${Y(p.v).toFixed(1)}`).join("");
+  const dots = pts.length <= 40 ? pts.map((p) => `<circle cx="${X(p.t)}" cy="${Y(p.v)}" r="2.5" fill="var(--accent)"/>`).join("") : "";
+  return {
+    html: frame(axes(y0, y1, Y, labels) + `<path d="${path}" fill="none" stroke="var(--accent)" stroke-width="2"/>` + dots),
+    points: pts.map((p) => { const d = new Date(p.t); return { x: X(p.t), lines: `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}<br><b>${meso(p.v)}</b> · 매물 ${p.s.listings}건` }; }),
+  };
+}
+
+function dailyChart(days) {
+  if (!days.length) return { html: `<p class="sub">아직 판매 내역 기록이 없어요.</p>` };
+  const ds = days.slice().reverse(); // oldest first
+  const [y0, y1] = scale(Math.min(...ds.map((d) => Number(d.low))), Math.max(...ds.map((d) => Number(d.high))));
+  const n = ds.length, step = (W - L - R) / n;
+  const X = (i) => L + step * (i + 0.5);
+  const Y = (v) => T + (1 - (v - y0) / (y1 - y0)) * (H - T - B);
+  const maxQ = Math.max(...ds.map((d) => d.qty));
+  const bw = Math.max(2, Math.min(14, step * 0.6));
+  let inner = axes(y0, y1, Y, ds.map((d, i) => [X(i), d.date.slice(5).replace("-", "/")]).filter((_, i) => n <= 6 || i % Math.ceil(n / 6) === 0 || i === n - 1));
+  // volume bars along the bottom (a quarter of the height)
+  inner += ds.map((d, i) => { const h = (d.qty / maxQ) * (H - T - B) * 0.25; return `<rect x="${X(i) - bw / 2}" y="${H - B - h}" width="${bw}" height="${h}" fill="rgba(255,255,255,.12)" rx="2"/>`; }).join("");
+  // low-high range and the average
+  inner += ds.map((d, i) => `<line x1="${X(i)}" x2="${X(i)}" y1="${Y(d.low)}" y2="${Y(d.high)}" stroke="var(--band)" stroke-width="${bw}" stroke-linecap="round"/>`).join("");
+  inner += `<path d="${ds.map((d, i) => `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(d.avg).toFixed(1)}`).join("")}" fill="none" stroke="var(--accent)" stroke-width="2"/>`;
+  inner += ds.map((d, i) => `<circle cx="${X(i)}" cy="${Y(d.avg)}" r="2.5" fill="${d.partial ? "var(--paper)" : "var(--accent)"}" stroke="var(--accent)"/>`).join("");
+  return {
+    html: frame(inner) + `<div class="legend"><span><i style="background:var(--accent)"></i>평균</span><span><i style="background:var(--band);height:8px"></i>최저~최고</span><span><i style="background:rgba(255,255,255,.25);height:8px"></i>거래량</span></div>`,
+    points: ds.map((d, i) => ({ x: X(i), lines: `${d.date.slice(5).replace("-", "/")}${d.partial ? " (일부)" : ""}<br>평균 <b>${meso(d.avg)}</b><br>${meso(d.low)} ~ ${meso(d.high)}<br>${d.qty.toLocaleString("ko-KR")}개` })),
+  };
+}
+
+// listings by price as a depth chart: how much is on sale up to each price
+function wallChart(wall) {
+  if (!wall.length) return { html: "" };
+  const rows = wall.slice(0, 40);
+  let sum = 0;
+  const pts = rows.map(([p, q]) => ({ p: Number(p), q: Number(q), sum: (sum += Number(q)) }));
+  const x0 = pts[0].p, x1 = pts.at(-1).p;
+  const X = (p) => L + ((p - x0) / (x1 - x0 || 1)) * (W - L - R);
+  const [y0, y1] = [0, pts.at(-1).sum * 1.08];
+  const Y = (v) => T + (1 - (v - y0) / (y1 - y0)) * (H - T - B);
+  let d = `M${X(x0)},${Y(0)}`;
+  for (const p of pts) d += `L${X(p.p).toFixed(1)},${Y(p.sum - p.q).toFixed(1)}L${X(p.p).toFixed(1)},${Y(p.sum).toFixed(1)}`;
+  const area = `${d}L${X(x1)},${Y(0)}Z`;
+  let inner = "";
+  for (let i = 0; i <= 3; i++) { const v = (y1 * i) / 3, y = Y(v); inner += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${L - 4}" y="${y + 3}" text-anchor="end">${Math.round(v).toLocaleString("ko-KR")}</text>`; }
+  inner += [0, 0.5, 1].map((f) => `<text x="${X(x0 + (x1 - x0) * f)}" y="${H - 5}" text-anchor="middle">${short(x0 + (x1 - x0) * f)}</text>`).join("");
+  inner += `<path d="${area}" fill="rgba(91,156,240,.25)" stroke="var(--down)" stroke-width="1.5"/>`;
+  return {
+    html: frame(inner) + `<div class="legend"><span>가로: 가격 · 세로: 그 가격까지 쌓인 개수</span></div>`,
+    points: pts.map((p) => ({ x: X(p.p), lines: `<b>${meso(p.p)}</b> ${p.q.toLocaleString("ko-KR")}개<br>여기까지 ${p.sum.toLocaleString("ko-KR")}개` })),
+  };
 }
 
 async function detail(name) {
   document.getElementById("title").textContent = name;
+  const u = iconUrl(name);
+  document.getElementById("headIcon").innerHTML = u ? `<img src="${u}" alt="">` : "";
+  document.getElementById("back").hidden = false;
   const snaps = data.snaps.filter((s) => s.item === name);
   const daily = data.daily.filter((d) => d.item === name);
   const now = snaps[0];
   let wall = [];
   if (now) {
-    try { wall = (await get("listing_snapshots", { select: "wall", item: `eq.${name}`, order: "read_at.desc", limit: "1" }))[0]?.wall ?? []; } catch { /* list only */ }
+    try { wall = (await get("listing_snapshots", { select: "wall", item: `eq.${name}`, order: "read_at.desc", limit: "1" }))[0]?.wall ?? []; } catch { /* the rest still shows */ }
   }
-  main.innerHTML = `<button class="back" type="button">← 목록</button>
+  const line = lineChart(snaps.slice().reverse());
+  const day = dailyChart(daily);
+  const depth = wallChart(wall);
+  main.innerHTML = `
     <div class="card">
-      <div class="row"><span class="sub">적정 최저가</span><span class="price">${now ? meso(now.cheapest) : "-"}</span></div>
-      ${now ? `<div class="row sub"><span>그냥 최저가 ${meso(wall[0]?.[0])}</span><span>매물 ${now.listings}건 · ${Number(now.total_qty).toLocaleString("ko-KR")}개 · ${ago(now.read_at)}</span></div>` : ""}
+      <div class="row"><span class="sub">적정 최저가</span><span class="price" style="font-size:20px">${now ? meso(now.cheapest) : "-"}</span></div>
+      ${now ? `<div class="row sub"><span>그냥 최저가 ${meso(wall[0]?.[0])}</span><span>매물 ${now.listings}건 · ${ago(now.read_at)}</span></div>` : ""}
     </div>
-    <div class="card"><div class="sub" style="margin-bottom:4px">최근 7일 매물 시세</div>${chart(snaps.slice().reverse().map((s) => ({ t: Date.parse(s.read_at), v: Number(s.cheapest) })))}</div>
-    ${wall.length ? `<div class="card"><div class="sub" style="margin-bottom:4px">지금 매물 (싼 순)</div><table><tr><th>가격</th><th>수량</th><th>누적</th></tr>${(() => { let sum = 0; return wall.slice(0, 12).map(([p, q]) => { sum += q; return `<tr><td>${meso(p)}</td><td>${q.toLocaleString("ko-KR")}</td><td>${sum.toLocaleString("ko-KR")}</td></tr>`; }).join(""); })()}</table></div>` : ""}
-    <div class="card"><div class="sub" style="margin-bottom:4px">일별 거래 (판매 내역)</div>
-      ${daily.length ? `<table><tr><th>날짜</th><th>평균</th><th>최저</th><th>최고</th><th>수량</th></tr>${daily.map((d) => `<tr><td>${d.date.slice(5)}${d.partial ? "*" : ""}</td><td>${meso(d.avg)}</td><td>${meso(d.low)}</td><td>${meso(d.high)}</td><td>${d.qty.toLocaleString("ko-KR")}</td></tr>`).join("")}</table><p class="sub">* 그날 일부만 읽힌 날</p>` : `<p class="sub">아직 기록이 없어요.</p>`}
-    </div>`;
-  main.querySelector(".back").addEventListener("click", () => { location.hash = ""; });
+    <div class="card" id="c1"><div class="title"><span>매물 시세 흐름</span><span class="sub">최근 7일</span></div>${line.html}</div>
+    <div class="card" id="c2"><div class="title"><span>일별 거래</span><span class="sub">판매 내역 · 최근 30일</span></div>${day.html}</div>
+    ${depth.html ? `<div class="card" id="c3"><div class="title"><span>지금 매물 쌓인 모양</span><span class="sub">싼 순 ${Math.min(40, wall.length)}가격</span></div>${depth.html}</div>` : ""}
+    <p class="meta">그래프를 누르거나 손가락으로 훑으면 그 지점 값이 보여요.</p>`;
+  if (line.points) interactive(document.getElementById("c1"), line.points);
+  if (day.points) interactive(document.getElementById("c2"), day.points);
+  if (depth.points) interactive(document.getElementById("c3"), depth.points);
   window.scrollTo(0, 0);
 }
 
@@ -178,6 +283,7 @@ function route() {
   if (name) detail(name); else list();
 }
 window.addEventListener("hashchange", route);
+document.getElementById("back").addEventListener("click", () => { location.hash = ""; });
 document.getElementById("reload").addEventListener("click", load);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
 load();
